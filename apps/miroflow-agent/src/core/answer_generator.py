@@ -17,7 +17,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from omegaconf import DictConfig
 
 from ..io.output_formatter import OutputFormatter
-from ..llm.base_client import BaseClient
+from ..llm.base_client import BaseClient, ContentFilterError
 from ..logging.task_logger import TaskLog
 from ..utils.parsing_utils import extract_failure_experience_summary
 from ..utils.prompt_utils import (
@@ -156,6 +156,10 @@ class AnswerGenerator:
                 tool_calls_info,
                 message_history,
             )
+
+        except ContentFilterError:
+            # Content safety rejections are not retryable — propagate to orchestrator
+            raise
 
         except Exception as e:
             self.task_log.log_step(

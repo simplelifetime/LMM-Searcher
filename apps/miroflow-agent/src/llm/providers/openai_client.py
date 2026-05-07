@@ -31,7 +31,7 @@ from openai import (
 )
 
 from ...utils.prompt_utils import generate_mcp_system_prompt, generate_openai_function_calling_system_prompt
-from ..base_client import BaseClient
+from ..base_client import BaseClient, ContentFilterError
 
 logger = logging.getLogger("miroflow_agent")
 
@@ -355,6 +355,15 @@ class OpenAIClient(BaseClient):
                             "request was rejected because it was considered high risk"
                         )
                         raise e
+
+                    if "data_inspection_failed" in error_str:
+                        self.task_log.log_step(
+                            "error",
+                            "LLM | Content Filter Error",
+                            "Request rejected by content safety filter (data_inspection_failed). "
+                            "Retrying will not help. Not retrying.",
+                        )
+                        raise ContentFilterError(str(e)) from e
 
                     if attempt < max_retries - 1:
                         self.task_log.log_step(

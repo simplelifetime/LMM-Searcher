@@ -29,6 +29,15 @@ from .util import with_timeout
 DEFAULT_LLM_TIMEOUT_SECONDS = 600
 
 
+class ContentFilterError(Exception):
+    """Raised when the LLM provider rejects the request due to content safety filtering.
+
+    This error is not retryable — the same input will always be rejected.
+    The caller should abort the current turn rather than retry.
+    """
+    pass
+
+
 class TokenUsage(TypedDict, total=True):
     """
     Unified token usage tracking across different LLM providers.

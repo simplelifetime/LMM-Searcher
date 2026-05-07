@@ -23,7 +23,7 @@ from omegaconf import DictConfig
 from ..config.settings import expose_sub_agents_as_tools
 from ..io.input_handler import process_input
 from ..io.output_formatter import OutputFormatter
-from ..llm.base_client import BaseClient
+from ..llm.base_client import BaseClient, ContentFilterError
 from ..logging.task_logger import TaskLog, get_utc_plus_8_time
 from ..utils.parsing_utils import extract_llm_response_text
 from ..utils.prompt_utils import (
@@ -409,19 +409,27 @@ class Orchestrator:
             }
 
             # LLM call using answer generator
-            (
-                assistant_response_text,
-                should_break,
-                tool_calls,
-                message_history,
-            ) = await self.answer_generator.handle_llm_call(
-                system_prompt,
-                message_history,
-                tool_definitions,
-                turn_count,
-                f"{sub_agent_name} | Turn: {turn_count}",
-                agent_type=sub_agent_name,
-            )
+            try:
+                (
+                    assistant_response_text,
+                    should_break,
+                    tool_calls,
+                    message_history,
+                ) = await self.answer_generator.handle_llm_call(
+                    system_prompt,
+                    message_history,
+                    tool_definitions,
+                    turn_count,
+                    f"{sub_agent_name} | Turn: {turn_count}",
+                    agent_type=sub_agent_name,
+                )
+            except ContentFilterError:
+                self.task_log.log_step(
+                    "error",
+                    f"{sub_agent_name} | Turn: {turn_count} | Content Filter",
+                    "Request blocked by content safety filter. Aborting sub-agent.",
+                )
+                break
 
             if should_break:
                 self.task_log.log_step(
@@ -846,19 +854,27 @@ class Orchestrator:
             self.task_log.save()
 
             # LLM call
-            (
-                assistant_response_text,
-                should_break,
-                tool_calls,
-                message_history,
-            ) = await self.answer_generator.handle_llm_call(
-                system_prompt,
-                message_history,
-                tool_definitions,
-                turn_count,
-                f"Main agent | Turn: {turn_count}",
-                agent_type="main",
-            )
+            try:
+                (
+                    assistant_response_text,
+                    should_break,
+                    tool_calls,
+                    message_history,
+                ) = await self.answer_generator.handle_llm_call(
+                    system_prompt,
+                    message_history,
+                    tool_definitions,
+                    turn_count,
+                    f"Main agent | Turn: {turn_count}",
+                    agent_type="main",
+                )
+            except ContentFilterError:
+                self.task_log.log_step(
+                    "error",
+                    f"Main Agent | Turn: {turn_count} | Content Filter",
+                    "Request blocked by content safety filter. Aborting main agent.",
+                )
+                break
 
             # Process LLM response
             # Note: When finish_reason is "tool_calls", content may be empty but tool_calls is valid
