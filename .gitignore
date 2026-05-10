@@ -1,0 +1,41 @@
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+dist/
+build/
+
+# === Virtual Environments ===
+.venv/
+venv/
+env/
+
+# === Environment Variables (contain secrets) ===
+.env
+!.env.example
+
+# === User-specific LLM provider configs ===
+apps/miroflow-agent/conf/llm/
+
+# === Logs ===
+logs/
+
+# === Data (datasets, run outputs) ===
+data/
+
+# === IDE ===
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# === OS ===
+.DS_Store
+Thumbs.db
+
+# === Claude Code ===
+.claude/

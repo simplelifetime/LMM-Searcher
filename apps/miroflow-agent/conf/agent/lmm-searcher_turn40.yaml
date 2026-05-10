@@ -25,5 +25,5 @@ sub_agents:
   # No sub-agents needed for this focused search agent
 
 # Settings for context management
-keep_tool_result: -1 # Keep all tool results (no limit)
+keep_tool_result: 5 # Keep all tool results (no limit)
 context_compress_limit: 0  # Disable context compression for better search accuracy

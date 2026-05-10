@@ -1,22 +1,23 @@
 #!/bin/bash
-export OPENAI_API_KEY=""
-export EVAL_OPENAI_API_KEY=""
-export EVAL_MODEL=""
+export OPENAI_API_KEY="${OPENAI_API_KEY:?Please set OPENAI_API_KEY}"
+export EVAL_OPENAI_API_KEY="${EVAL_OPENAI_API_KEY:?Please set EVAL_OPENAI_API_KEY}"
+export EVAL_MODEL="gpt-4o"
 export OPENAI_BACKEND="openai"
 
 # Configuration parameters
-NUM_RUNS=3
+NUM_RUNS=1
 BENCHMARK_NAME="mmbc"
 LLM_PROVIDER="openai"
-AGENT_SET="lmm-searcher"
+AGENT_SET="lmm-searcher_turn40"
 MAX_CONTEXT_LENGTH=262144
-MAX_CONCURRENT=10
+MAX_CONCURRENT=5
 PASS_AT_K=1
 TEMPERATURE=1.0
-API_KEY=""
-BASE_URL=""
-LLM="seed-1.8"
-LLM_MODEL=""
+API_KEY="${API_KEY:?Please set API_KEY}"
+BASE_URL="${BASE_URL:?Please set BASE_URL}"
+EVAL_OPENAI_BASE_URL="${EVAL_OPENAI_BASE_URL:?Please set EVAL_OPENAI_BASE_URL}"
+LLM="qwen-3-6-plus"
+LLM_MODEL="qwen3.6-plus"
 
 # Set results directory
 RESULTS_DIR="../../logs/${BENCHMARK_NAME}/${LLM_PROVIDER}_${LLM}_${AGENT_SET}"
