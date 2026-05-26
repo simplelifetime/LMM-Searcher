@@ -190,9 +190,53 @@ def _generate_audio_caption(audio_path: str) -> str:
         return f"[Caption generation failed: {str(e)}]"
 
 
+def _call_omni_video(video_path: str, text_prompt: str) -> str:
+    """Call Qwen-Omni (DashScope) with a video and text prompt.
+
+    Returns the collected text response, or raises on failure.
+    """
+    omni_api_key = os.environ.get("OMNI_API_KEY", "")
+    omni_base_url = os.environ.get(
+        "OMNI_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    )
+    omni_model = os.environ.get("OMNI_MODEL", "qwen3.5-omni-plus")
+
+    client = OpenAI(api_key=omni_api_key, base_url=omni_base_url)
+
+    with open(video_path, "rb") as f:
+        b64 = base64.b64encode(f.read()).decode("utf-8")
+
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "video_url", "video_url": {"url": f"data:;base64,{b64}"}},
+                {"type": "text", "text": text_prompt},
+            ],
+        }
+    ]
+
+    completion = client.chat.completions.create(
+        model=omni_model,
+        messages=messages,
+        modalities=["text"],
+        stream=True,
+        stream_options={"include_usage": True},
+    )
+
+    full_text = ""
+    for chunk in completion:
+        if chunk.choices and chunk.choices[0].delta.content:
+            full_text += chunk.choices[0].delta.content
+    return full_text
+
+
 def _generate_video_caption(video_path: str) -> str:
     """
-    Generate a caption for a video using OpenAI's GPT-4o vision model.
+    Generate a caption for a video.
+
+    Uses Qwen-Omni (DashScope) when OMNI_API_KEY is available,
+    otherwise falls back to GPT-4o.
 
     Args:
         video_path: Path to the video file
@@ -200,6 +244,22 @@ def _generate_video_caption(video_path: str) -> str:
     Returns:
         Caption string, or error message if failed
     """
+    omni_api_key = os.environ.get("OMNI_API_KEY", "")
+
+    # ---- Qwen-Omni path ----
+    if omni_api_key:
+        try:
+            text_prompt = (
+                "Please provide a detailed description of this video. "
+                "Include key events, people, objects, actions, audio information, "
+                "and any text visible in the video."
+            )
+            content = _call_omni_video(video_path, text_prompt)
+            return content if content else "[Caption unavailable: Empty response]"
+        except Exception as e:
+            return f"[Caption generation failed: {str(e)}]"
+
+    # ---- GPT-4o fallback path ----
     try:
         OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 
@@ -407,6 +467,9 @@ def _extract_task_relevant_info_from_video(
     """
     Extract task-relevant information directly from a video based on the task description.
 
+    Uses Qwen-Omni (DashScope) when OMNI_API_KEY is available,
+    otherwise falls back to GPT-4o.
+
     Args:
         video_path: Path to the video file
         task_description: The user's task description
@@ -414,6 +477,27 @@ def _extract_task_relevant_info_from_video(
     Returns:
         Extracted relevant information, or empty string if extraction fails
     """
+    omni_api_key = os.environ.get("OMNI_API_KEY", "")
+
+    # ---- Qwen-Omni path ----
+    if omni_api_key:
+        try:
+            text_prompt = (
+                f"Based on the following task, analyze this video and extract only "
+                f"the information that is directly relevant to completing the task.\n\n"
+                f"Task: {task_description}\n\n"
+                f"Please provide a concise summary of the relevant information from "
+                f"the video that would help in completing this task. Focus only on "
+                f"what's pertinent to the task. If nothing is particularly relevant, "
+                f"state 'No specific task-relevant details identified in the video.' "
+                f"Keep the response brief and focused."
+            )
+            return _call_omni_video(video_path, text_prompt).strip()
+        except Exception as e:
+            print(f"Warning: Failed to extract task-relevant info from video: {str(e)}")
+            return ""
+
+    # ---- GPT-4o fallback path ----
     try:
         OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY")
 

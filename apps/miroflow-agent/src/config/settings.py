@@ -64,6 +64,11 @@ SUMMARY_LLM_API_KEY = os.environ.get("SUMMARY_LLM_API_KEY")
 SUMMARY_LLM_BASE_URL = os.environ.get("SUMMARY_LLM_BASE_URL")
 SUMMARY_LLM_MODEL_NAME = os.environ.get("SUMMARY_LLM_MODEL_NAME")
 
+# API for Video Tool (Qwen-Omni via DashScope)
+OMNI_API_KEY = os.environ.get("OMNI_API_KEY")
+OMNI_BASE_URL = os.environ.get("OMNI_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1")
+OMNI_MODEL = os.environ.get("OMNI_MODEL", "qwen3.5-omni-plus")
+
 # Proxy environment variables to forward to MCP server subprocesses.
 # StdioServerParameters.env replaces (not inherits) the parent environment,
 # so proxy vars must be passed explicitly for subprocesses to reach the internet.
@@ -438,6 +443,28 @@ def create_mcp_server_parameters(cfg: DictConfig, agent_cfg: DictConfig, task_id
             }
         )
 
+    if (
+        agent_cfg.get("tools", None) is not None
+        and "tool-video" in agent_cfg["tools"]
+    ):
+        configs.append(
+            {
+                "name": "tool-video",
+                "params": StdioServerParameters(
+                    command=sys.executable,
+                    args=[
+                        "-m",
+                        "miroflow_tools.mcp_servers.video_mcp_server",
+                    ],
+                    env={
+                        "OMNI_API_KEY": OMNI_API_KEY,
+                        "OMNI_BASE_URL": OMNI_BASE_URL,
+                        "OMNI_MODEL": OMNI_MODEL,
+                    },
+                ),
+            }
+        )
+
     blacklist = set()
     for black_list_item in agent_cfg.get("tool_blacklist", []):
         blacklist.add((black_list_item[0], black_list_item[1]))
@@ -532,6 +559,7 @@ def get_env_info(cfg: DictConfig) -> dict:
         "has_tencent_secret_id": bool(TENCENTCLOUD_SECRET_ID),
         "has_tencent_secret_key": bool(TENCENTCLOUD_SECRET_KEY),
         "has_summary_llm_api_key": bool(SUMMARY_LLM_API_KEY),
+        "has_omni_api_key": bool(OMNI_API_KEY),
         # Base URLs
         "openai_base_url": OPENAI_BASE_URL,
         "anthropic_base_url": ANTHROPIC_BASE_URL,
@@ -541,4 +569,6 @@ def get_env_info(cfg: DictConfig) -> dict:
         "vision_base_url": VISION_BASE_URL,
         "reasoning_base_url": REASONING_BASE_URL,
         "summary_llm_base_url": SUMMARY_LLM_BASE_URL,
+        "omni_base_url": OMNI_BASE_URL,
+        "omni_model": OMNI_MODEL,
     }

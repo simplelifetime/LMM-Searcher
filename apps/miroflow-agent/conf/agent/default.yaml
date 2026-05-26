@@ -8,6 +8,7 @@ main_agent:
     - tool-transcribe
     - tool-reasoning
     - tool-reader
+    - tool-video
   max_turns: 20  # Maximum number of turns for main agent execution
 
 sub_agents:
